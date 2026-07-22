@@ -173,7 +173,7 @@ export function PublisherForm() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
-              Trạng thái Gmail (Composio)
+              Trạng thái Gmail
             </p>
             <p className="mt-1 text-xs text-zinc-500">
               User ID: <span className="font-mono">{userId || "..."}</span>
