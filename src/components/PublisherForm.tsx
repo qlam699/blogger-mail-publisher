@@ -161,7 +161,7 @@ export function PublisherForm() {
       <header className="mb-8">
         <p className="text-sm font-medium text-blue-600">Local Web App</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-          Blogger Mail Publisher
+          Blogger Mail Publisher - QLam
         </h1>
         <p className="mt-2 max-w-2xl text-zinc-600 dark:text-zinc-400">
           Nhập yêu cầu bài viết, xem preview, rồi gửi lên Blogger qua Gmail +
