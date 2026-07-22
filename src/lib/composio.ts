@@ -58,6 +58,7 @@ export async function sendBlogEmail(params: {
   emailHtmlBody: string;
   heroImagePath: string;
   heroAttachmentName: string;
+  heroMimeType?: string;
 }): Promise<SendBlogEmailResult> {
   const composio = getComposio();
 
@@ -69,8 +70,11 @@ export async function sendBlogEmail(params: {
   });
 
   const attachment = {
-    name: params.heroAttachmentName || path.basename(params.heroImagePath) || uploaded.name,
-    mimetype: "image/png",
+    name:
+      params.heroAttachmentName ||
+      path.basename(params.heroImagePath) ||
+      uploaded.name,
+    mimetype: params.heroMimeType || "image/svg+xml",
     s3key: uploaded.s3key,
   };
 

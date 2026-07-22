@@ -35,9 +35,11 @@ export async function POST(request: Request) {
       heroImageBase64: post.heroImageBase64,
       heroImagePath: post.heroImagePath,
       heroAttachmentName: post.heroAttachmentName,
+      heroMimeType: post.heroMimeType,
       bloggerEmail,
     });
   } catch (error) {
+    console.error("[api/generate]", error);
     const message =
       error instanceof Error ? error.message : "Không tạo được bài viết.";
     return NextResponse.json({ error: message }, { status: 500 });

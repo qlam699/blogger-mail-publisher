@@ -16,7 +16,9 @@ export async function POST(request: Request) {
     const emailHtmlBody = buildEmailHtml(body.emailHtmlBody?.trim() ?? "");
     const bloggerEmail = body.bloggerEmail?.trim();
     const heroImagePath = body.heroImagePath?.trim();
-    const heroAttachmentName = body.heroAttachmentName?.trim() || "hero.png";
+    const heroAttachmentName =
+      body.heroAttachmentName?.trim() || "hero.svg";
+    const heroMimeType = body.heroMimeType?.trim() || "image/svg+xml";
 
     if (!title || !emailHtmlBody) {
       return NextResponse.json(
@@ -68,6 +70,7 @@ export async function POST(request: Request) {
       emailHtmlBody,
       heroImagePath,
       heroAttachmentName,
+      heroMimeType,
     });
 
     return NextResponse.json({

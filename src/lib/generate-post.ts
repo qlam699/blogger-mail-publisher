@@ -99,14 +99,20 @@ export async function generateBlogPost(prompt: string): Promise<GeneratedPost> {
 
   const hero = await createHeroImage(title);
   const contentHtml = buildEmailHtml(htmlBody);
-  const heroAttachmentName = `${slugifyTitle(title)}-hero.png`;
+  const heroAttachmentName = `${slugifyTitle(title)}-hero.${hero.extension}`;
 
   return {
     title,
-    htmlBody: buildPreviewHtml(contentHtml, hero.base64, title),
+    htmlBody: buildPreviewHtml(
+      contentHtml,
+      hero.base64,
+      title,
+      hero.mimeType,
+    ),
     emailHtmlBody: contentHtml,
     heroImageBase64: hero.base64,
     heroImagePath: hero.filePath,
     heroAttachmentName,
+    heroMimeType: hero.mimeType,
   };
 }

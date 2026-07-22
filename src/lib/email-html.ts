@@ -3,18 +3,23 @@ export function buildEmailHtml(htmlBody: string): string {
   return htmlBody
     .replace(/\{\{HERO_IMAGE\}\}/gi, "")
     .replace(
-      /<p>\s*<img[^>]*src="data:image\/[^"]+"[^>]*>\s*<\/p>/gi,
+      /<p>\s*<img[^>]*src="data:image\/[^\"]+"[^>]*>\s*<\/p>/gi,
       "",
     )
     .replace(
-      /<img[^>]*src="https?:\/\/[^"]*(composio|googleusercontent|backend\.composio)[^"]*"[^>]*>/gi,
+      /<img[^>]*src="https?:\/\/[^\"]*(composio|googleusercontent|backend\.composio)[^\"]*"[^>]*>/gi,
       "",
     )
     .trim();
 }
 
-export function buildPreviewHtml(contentHtml: string, heroBase64: string, title: string): string {
-  const heroTag = `<p><img src="data:image/png;base64,${heroBase64}" alt="${title.replace(/"/g, "&quot;")}" style="width:100%;max-width:820px;border-radius:12px;margin:16px 0;" /></p>`;
+export function buildPreviewHtml(
+  contentHtml: string,
+  heroBase64: string,
+  title: string,
+  mimeType = "image/svg+xml",
+): string {
+  const heroTag = `<p><img src="data:${mimeType};base64,${heroBase64}" alt="${title.replace(/"/g, "&quot;")}" style="width:100%;max-width:820px;border-radius:12px;margin:16px 0;" /></p>`;
   return `${heroTag}\n${contentHtml}`;
 }
 

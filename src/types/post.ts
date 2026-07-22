@@ -1,12 +1,11 @@
 export interface GeneratedPost {
   title: string;
-  /** HTML có ảnh base64 — chỉ dùng preview trên web */
   htmlBody: string;
-  /** HTML gửi email — không nhúng ảnh, ảnh gửi kèm attachment */
   emailHtmlBody: string;
   heroImageBase64: string;
   heroImagePath: string;
   heroAttachmentName: string;
+  heroMimeType: string;
 }
 
 export interface GenerateRequest {
@@ -20,6 +19,7 @@ export interface SendRequest {
   bloggerEmail: string;
   heroImagePath: string;
   heroAttachmentName: string;
+  heroMimeType?: string;
 }
 
 export interface AuthStatusResponse {
