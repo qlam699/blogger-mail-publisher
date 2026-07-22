@@ -1,4 +1,4 @@
-# Blogger Mail Publisher
+# Blogger Mail Publisher 
 
 Web app local: nhập prompt + email Blogger → AI viết bài kèm ảnh → **preview** → gửi qua Gmail (Composio) lên Blogger.
 
