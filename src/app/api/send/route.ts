@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import { isGmailConnected, sendBlogEmail } from "@/lib/composio";
-import { buildEmailHtml } from "@/lib/email-html";
+import { buildEmailHtml, slugifyTitle } from "@/lib/email-html";
 import { getComposioUserId, formatComposioError } from "@/lib/env";
+import { createHeroImage } from "@/lib/image-generator";
 import type { SendRequest } from "@/types/post";
 
 export const maxDuration = 60;
@@ -15,10 +16,9 @@ export async function POST(request: Request) {
     const title = body.title?.trim();
     const emailHtmlBody = buildEmailHtml(body.emailHtmlBody?.trim() ?? "");
     const bloggerEmail = body.bloggerEmail?.trim();
-    const heroImagePath = body.heroImagePath?.trim();
-    const heroAttachmentName =
-      body.heroAttachmentName?.trim() || "hero.svg";
-    const heroMimeType = body.heroMimeType?.trim() || "image/svg+xml";
+    let heroImagePath = body.heroImagePath?.trim() || "";
+    let heroAttachmentName = body.heroAttachmentName?.trim() || "";
+    let heroMimeType = body.heroMimeType?.trim() || "image/svg+xml";
 
     if (!title || !emailHtmlBody) {
       return NextResponse.json(
@@ -34,20 +34,23 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!heroImagePath) {
-      return NextResponse.json(
-        { error: "Thiếu đường dẫn ảnh hero." },
-        { status: 400 },
-      );
+    let heroReady = false;
+    if (heroImagePath) {
+      try {
+        await fs.access(heroImagePath);
+        heroReady = true;
+      } catch {
+        heroReady = false;
+      }
     }
 
-    try {
-      await fs.access(heroImagePath);
-    } catch {
-      return NextResponse.json(
-        { error: "File ảnh hero không còn tồn tại. Hãy tạo lại preview." },
-        { status: 400 },
-      );
+    if (!heroReady) {
+      const hero = await createHeroImage(title);
+      heroImagePath = hero.filePath;
+      heroMimeType = hero.mimeType;
+      heroAttachmentName = `${slugifyTitle(title)}-hero.${hero.extension}`;
+    } else if (!heroAttachmentName) {
+      heroAttachmentName = `${slugifyTitle(title)}-hero.svg`;
     }
 
     const userId = getComposioUserId();

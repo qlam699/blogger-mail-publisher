@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { PreviewPanel } from "./PreviewPanel";
 import { readApiJson } from "@/lib/api-client";
+import { buildEmailHtml, buildPreviewHtml, slugifyTitle } from "@/lib/email-html";
+import { heroSvgToBase64 } from "@/lib/hero-svg";
+
+type PublishMode = "ai" | "manual";
 
 interface DraftPost {
   title: string;
@@ -15,7 +19,10 @@ interface DraftPost {
 }
 
 export function PublisherForm() {
+  const [mode, setMode] = useState<PublishMode>("ai");
   const [prompt, setPrompt] = useState("");
+  const [manualTitle, setManualTitle] = useState("");
+  const [manualHtml, setManualHtml] = useState("");
   const [bloggerEmail, setBloggerEmail] = useState(
     "qlamxmaster.postdine@blogger.com",
   );
@@ -48,6 +55,13 @@ export function PublisherForm() {
   useEffect(() => {
     void loadAuthStatus();
   }, [loadAuthStatus]);
+
+  function switchMode(next: PublishMode) {
+    setMode(next);
+    setError(null);
+    setSuccess(null);
+    setDraft(null);
+  }
 
   async function handleConnectGmail() {
     setConnecting(true);
@@ -115,6 +129,48 @@ export function PublisherForm() {
     }
   }
 
+  function handleManualPreview(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setSuccess(null);
+
+    const title = manualTitle.trim();
+    const rawHtml = manualHtml.trim();
+
+    if (!title) {
+      setError("Vui lòng nhập tiêu đề.");
+      return;
+    }
+    if (!rawHtml) {
+      setError("Vui lòng nhập nội dung HTML.");
+      return;
+    }
+
+    const emailHtmlBody = buildEmailHtml(rawHtml);
+    if (!emailHtmlBody) {
+      setError("Nội dung HTML không hợp lệ sau khi làm sạch.");
+      return;
+    }
+
+    const heroBase64 = heroSvgToBase64(title);
+    const htmlBody = buildPreviewHtml(
+      emailHtmlBody,
+      heroBase64,
+      title,
+      "image/svg+xml",
+    );
+
+    setDraft({
+      title,
+      htmlBody,
+      emailHtmlBody,
+      heroImagePath: "",
+      heroAttachmentName: `${slugifyTitle(title)}-hero.svg`,
+      heroMimeType: "image/svg+xml",
+      bloggerEmail,
+    });
+  }
+
   async function handleSend() {
     if (!draft) return;
 
@@ -123,17 +179,22 @@ export function PublisherForm() {
     setSuccess(null);
 
     try {
+      const payload: Record<string, string> = {
+        title: draft.title,
+        emailHtmlBody: draft.emailHtmlBody,
+        bloggerEmail: draft.bloggerEmail,
+      };
+
+      if (draft.heroImagePath) {
+        payload.heroImagePath = draft.heroImagePath;
+        payload.heroAttachmentName = draft.heroAttachmentName;
+        payload.heroMimeType = draft.heroMimeType;
+      }
+
       const res = await fetch("/api/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: draft.title,
-          emailHtmlBody: draft.emailHtmlBody,
-          bloggerEmail: draft.bloggerEmail,
-          heroImagePath: draft.heroImagePath,
-          heroAttachmentName: draft.heroAttachmentName,
-          heroMimeType: draft.heroMimeType,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await readApiJson<{
@@ -149,12 +210,17 @@ export function PublisherForm() {
       setSuccess(`${data.message ?? "Đã gửi."}${gmailLink}`);
       setDraft(null);
       setPrompt("");
+      setManualTitle("");
+      setManualHtml("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gửi email thất bại.");
     } finally {
       setSending(false);
     }
   }
+
+  const inputClass =
+    "mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm text-zinc-900 outline-none ring-blue-500 focus:ring-2 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-10">
@@ -164,8 +230,8 @@ export function PublisherForm() {
           Blogger Mail Publisher - QLam
         </h1>
         <p className="mt-2 max-w-2xl text-zinc-600 dark:text-zinc-400">
-          Nhập yêu cầu bài viết, xem preview, rồi gửi lên Blogger qua Gmail +
-          Composio.
+          Tạo bằng AI hoặc nhập HTML thủ công, xem preview, rồi gửi lên Blogger
+          qua Gmail + Composio.
         </p>
       </header>
 
@@ -229,49 +295,133 @@ export function PublisherForm() {
       )}
 
       {!draft && (
-        <form
-          onSubmit={handleGenerate}
-          className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
-        >
-          <label className="block">
-            <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
-              Yêu cầu bài viết (prompt)
-            </span>
-            <textarea
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              rows={6}
-              placeholder="VD: Viết bài hướng dẫn dùng Cursor với MCP, có ví dụ thực tế và tips cho người mới..."
-              className="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm text-zinc-900 outline-none ring-blue-500 focus:ring-2 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-              required
-            />
-          </label>
+        <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="mb-6 inline-flex rounded-xl border border-zinc-200 p-1 dark:border-zinc-700">
+            <button
+              type="button"
+              onClick={() => switchMode("ai")}
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+                mode === "ai"
+                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+                  : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              }`}
+            >
+              AI
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode("manual")}
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+                mode === "manual"
+                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+                  : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              }`}
+            >
+              Thủ công
+            </button>
+          </div>
 
-          <label className="mt-4 block">
-            <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
-              Email Blogger
-            </span>
-            <input
-              type="email"
-              value={bloggerEmail}
-              onChange={(e) => setBloggerEmail(e.target.value)}
-              placeholder="yourblog.secretword@blogger.com"
-              className="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm font-mono text-zinc-900 outline-none ring-blue-500 focus:ring-2 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-              required
-            />
-            <p className="mt-1 text-xs text-zinc-500">
-              Lấy tại Blogger → Settings → Email → Secret email address
-            </p>
-          </label>
+          {mode === "ai" ? (
+            <form onSubmit={handleGenerate}>
+              <label className="block">
+                <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                  Yêu cầu bài viết (prompt)
+                </span>
+                <textarea
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  rows={6}
+                  placeholder="VD: Viết bài hướng dẫn dùng Cursor với MCP, có ví dụ thực tế và tips cho người mới..."
+                  className={inputClass}
+                  required
+                />
+              </label>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="mt-6 w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50 sm:w-auto"
-          >
-            {loading ? "Đang tạo bài + ảnh..." : "Tạo bài viết & Xem preview"}
-          </button>
-        </form>
+              <label className="mt-4 block">
+                <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                  Email Blogger
+                </span>
+                <input
+                  type="email"
+                  value={bloggerEmail}
+                  onChange={(e) => setBloggerEmail(e.target.value)}
+                  placeholder="yourblog.secretword@blogger.com"
+                  className={`${inputClass} font-mono`}
+                  required
+                />
+                <p className="mt-1 text-xs text-zinc-500">
+                  Lấy tại Blogger → Settings → Email → Secret email address
+                </p>
+              </label>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="mt-6 w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50 sm:w-auto"
+              >
+                {loading ? "Đang tạo bài + ảnh..." : "Tạo bài viết & Xem preview"}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleManualPreview}>
+              <label className="block">
+                <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                  Tiêu đề
+                </span>
+                <input
+                  type="text"
+                  value={manualTitle}
+                  onChange={(e) => setManualTitle(e.target.value)}
+                  placeholder="Tiêu đề bài viết"
+                  className={inputClass}
+                  required
+                />
+              </label>
+
+              <label className="mt-4 block">
+                <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                  Nội dung HTML
+                </span>
+                <textarea
+                  value={manualHtml}
+                  onChange={(e) => setManualHtml(e.target.value)}
+                  rows={12}
+                  placeholder={'<p>Mở đầu...</p>\n<h2>Mục 1</h2>\n<p>...</p>'}
+                  className={`${inputClass} font-mono`}
+                  required
+                />
+                <p className="mt-1 text-xs text-zinc-500">
+                  HTML fragment (không cần html/head/body). Ảnh hero SVG sẽ tự
+                  tạo từ tiêu đề khi gửi.
+                </p>
+              </label>
+
+              <label className="mt-4 block">
+                <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                  Email Blogger
+                </span>
+                <input
+                  type="email"
+                  value={bloggerEmail}
+                  onChange={(e) => setBloggerEmail(e.target.value)}
+                  placeholder="yourblog.secretword@blogger.com"
+                  className={`${inputClass} font-mono`}
+                  required
+                />
+                <p className="mt-1 text-xs text-zinc-500">
+                  Lấy tại Blogger → Settings → Email → Secret email address
+                </p>
+              </label>
+
+              <button
+                type="submit"
+                className="mt-6 w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 sm:w-auto"
+              >
+                Xem preview
+              </button>
+            </form>
+          )}
+        </div>
       )}
 
       {draft && (

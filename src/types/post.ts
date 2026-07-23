@@ -17,8 +17,9 @@ export interface SendRequest {
   title: string;
   emailHtmlBody: string;
   bloggerEmail: string;
-  heroImagePath: string;
-  heroAttachmentName: string;
+  /** Optional — server creates SVG hero from title when missing/expired */
+  heroImagePath?: string;
+  heroAttachmentName?: string;
   heroMimeType?: string;
 }
 
