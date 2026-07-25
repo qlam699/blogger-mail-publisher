@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { HtmlContentEditor } from "./HtmlContentEditor";
 import { PreviewPanel } from "./PreviewPanel";
 import { readApiJson } from "@/lib/api-client";
 import { buildEmailHtml, buildPreviewHtml, slugifyTitle } from "@/lib/email-html";
@@ -230,8 +231,8 @@ export function PublisherForm() {
           Blogger Mail Publisher - QLam
         </h1>
         <p className="mt-2 max-w-2xl text-zinc-600 dark:text-zinc-400">
-          Tạo bằng AI hoặc nhập HTML thủ công, xem preview, rồi gửi lên Blogger
-          qua Gmail + Composio.
+          Tạo bằng AI hoặc soạn thủ công (Visual ↔ HTML), xem preview, rồi gửi
+          lên Blogger qua Gmail + Composio.
         </p>
       </header>
 
@@ -378,23 +379,21 @@ export function PublisherForm() {
                 />
               </label>
 
-              <label className="mt-4 block">
+              <div className="mt-4 block">
                 <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                  Nội dung HTML
+                  Nội dung
                 </span>
-                <textarea
-                  value={manualHtml}
-                  onChange={(e) => setManualHtml(e.target.value)}
-                  rows={12}
-                  placeholder={'<p>Mở đầu...</p>\n<h2>Mục 1</h2>\n<p>...</p>'}
-                  className={`${inputClass} font-mono`}
-                  required
-                />
+                <div className="mt-2">
+                  <HtmlContentEditor
+                    value={manualHtml}
+                    onChange={setManualHtml}
+                  />
+                </div>
                 <p className="mt-1 text-xs text-zinc-500">
-                  HTML fragment (không cần html/head/body). Ảnh hero SVG sẽ tự
-                  tạo từ tiêu đề khi gửi.
+                  Chuyển Visual ↔ HTML bất cứ lúc nào. Fragment HTML (không cần
+                  html/head/body). Ảnh hero SVG tự tạo từ tiêu đề khi gửi.
                 </p>
-              </label>
+              </div>
 
               <label className="mt-4 block">
                 <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
