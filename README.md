@@ -7,6 +7,7 @@ Web app local: nhập prompt + email Blogger → AI viết bài kèm ảnh → *
 - Ô nhập **prompt** (yêu cầu bài viết)
 - Ô nhập **email Blogger** (`xxx@blogger.com`)
 - AI (Google Gemini) sinh bài HTML tiếng Việt + ảnh hero tự động
+- Mode **Thủ công**: tự soạn tiêu đề + nội dung (Visual / Markdown / HTML), không cần AI
 - **Preview** đầy đủ trước khi gửi
 - Gửi email qua **Composio + Gmail** (giống flow đăng Blogger bằng email)
 - Kết nối Gmail OAuth ngay trong app
@@ -82,12 +83,12 @@ src/
 │   └── page.tsx
 ├── components/
 │   ├── PublisherForm.tsx
+│   ├── HtmlContentEditor.tsx
 │   └── PreviewPanel.tsx
-└── lib/
-    ├── composio.ts
-    ├── generate-post.ts
-    └── image-generator.ts
+└── lib/                    # composio, gemini, generate-post, hero-svg, markdown, ...
 ```
+
+Tài liệu kỹ thuật đầy đủ (English): [docs/README.md](docs/README.md).
 
 ## Scripts
 

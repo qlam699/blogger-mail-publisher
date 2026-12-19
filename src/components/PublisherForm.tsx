@@ -231,7 +231,7 @@ export function PublisherForm() {
           Blogger Mail Publisher - QLam
         </h1>
         <p className="mt-2 max-w-2xl text-zinc-600 dark:text-zinc-400">
-          Tạo bằng AI hoặc soạn thủ công (Visual ↔ HTML), xem preview, rồi gửi
+          Tạo bằng AI hoặc soạn thủ công (Visual ↔ Markdown ↔ HTML), xem preview, rồi gửi
           lên Blogger qua Gmail + Composio.
         </p>
       </header>
@@ -390,7 +390,7 @@ export function PublisherForm() {
                   />
                 </div>
                 <p className="mt-1 text-xs text-zinc-500">
-                  Chuyển Visual ↔ HTML bất cứ lúc nào. Fragment HTML (không cần
+                  Chuyển Visual ↔ Markdown ↔ HTML bất cứ lúc nào. Fragment HTML (không cần
                   html/head/body). Ảnh hero SVG tự tạo từ tiêu đề khi gửi.
                 </p>
               </div>

@@ -50,7 +50,7 @@ src/
 │   └── globals.css
 ├── components/
 │   ├── PublisherForm.tsx           # mode AI | Thủ công, draft, send
-│   ├── HtmlContentEditor.tsx       # Visual ↔ HTML cho mode thủ công
+│   ├── HtmlContentEditor.tsx       # Visual ↔ Markdown ↔ HTML cho mode thủ công
 │   └── PreviewPanel.tsx            # preview + nút gửi
 ├── lib/
 │   ├── env.ts                      # required env + app URL
@@ -60,6 +60,7 @@ src/
 │   ├── hero-svg.ts                 # buildHeroSvg + base64 (client-safe)
 │   ├── image-generator.ts          # ghi SVG ra os.tmpdir() (server)
 │   ├── email-html.ts               # email vs preview HTML
+│   ├── markdown.ts                 # Markdown ↔ HTML (marked / turndown)
 │   ├── composio.ts                 # client, connect, send email
 │   └── api-client.ts               # parse JSON an toàn (không crash khi HTML 500)
 └── types/post.ts                   # GenerateRequest, SendRequest, GeneratedPost
@@ -137,7 +138,7 @@ PublisherForm (mode=ai)
 
 ```
 PublisherForm (mode=manual)
-  → user nhập title + nội dung qua HtmlContentEditor (Visual ↔ HTML)
+  → user nhập title + nội dung qua HtmlContentEditor (Visual ↔ Markdown ↔ HTML)
   → client: buildEmailHtml(html)
            heroSvgToBase64(title) + buildPreviewHtml → setDraft (heroImagePath = "")
   → PreviewPanel → POST /api/send { title, emailHtmlBody, bloggerEmail }
@@ -145,7 +146,7 @@ PublisherForm (mode=manual)
   → /api/send: thiếu/hết file → createHeroImage(title) rồi sendBlogEmail
 ```
 
-**`HtmlContentEditor`** (`src/components/HtmlContentEditor.tsx`): một nguồn HTML (`manualHtml`); tab **Visual** (`contentEditable` + toolbar Bold/Italic/H2/UL/OL/Quote/Link) và tab **HTML** (textarea) đồng bộ hai chiều khi đổi tab. Không dùng TipTap/Quill — bundle nhẹ, đủ fragment Blogger. Strip `<script>` tối thiểu khi paste/emit.
+**`HtmlContentEditor`** (`src/components/HtmlContentEditor.tsx`): một nguồn HTML (`manualHtml`); tab **Visual** (`contentEditable` + toolbar Bold/Italic/H2/UL/OL/Quote/Link), tab **Markdown** (textarea, `marked` → HTML; vào tab thì HTML → Markdown bằng `turndown`, xem `src/lib/markdown.ts`) và tab **HTML** (textarea) đồng bộ khi đổi tab. Không dùng TipTap/Quill — bundle nhẹ, đủ fragment Blogger. Strip `<script>` tối thiểu khi paste/emit.
 
 **Không gọi** `/api/generate` / Gemini.
 
@@ -250,4 +251,5 @@ Validate email: `/^[^\s@]+@blogger\.com$/i`.
 ## 12. Liên quan
 
 - Hướng dẫn user/setup: [README.md](./README.md)
-- Agent rules Next: [AGENTS.md](./AGENTS.md)
+- Quy tắc cho AI agent: [AGENTS.md](./AGENTS.md)
+- Tài liệu kỹ thuật chính (English, ưu tiên khi khác biệt): [docs/README.md](./docs/README.md)

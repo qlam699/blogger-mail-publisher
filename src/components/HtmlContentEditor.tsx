@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { htmlToMarkdown, markdownToHtml } from "@/lib/markdown";
 
-type EditorView = "visual" | "html";
+type EditorView = "visual" | "html" | "markdown";
 
 interface HtmlContentEditorProps {
   value: string;
@@ -44,6 +45,7 @@ export function HtmlContentEditor({
   placeholder = "<p>Mở đầu...</p>\n<h2>Mục 1</h2>\n<p>...</p>",
 }: HtmlContentEditorProps) {
   const [view, setView] = useState<EditorView>("visual");
+  const [markdown, setMarkdown] = useState("");
   const [focused, setFocused] = useState(false);
   const editorRef = useRef<HTMLDivElement>(null);
   const focusedRef = useRef(false);
@@ -71,11 +73,17 @@ export function HtmlContentEditor({
   function switchView(next: EditorView) {
     if (next === view) return;
 
-    if (view === "visual" && next === "html") {
-      emitHtml(readVisualHtml());
+    let currentHtml = value;
+    if (view === "visual") {
+      currentHtml = readVisualHtml();
+      emitHtml(currentHtml);
     }
 
-    if (view === "html" && next === "visual") {
+    if (next === "markdown") {
+      setMarkdown(htmlToMarkdown(currentHtml));
+    }
+
+    if (next === "visual") {
       const html = stripScripts(value);
       lastEmittedRef.current = html;
       requestAnimationFrame(() => {
@@ -115,6 +123,17 @@ export function HtmlContentEditor({
             }`}
           >
             Visual
+          </button>
+          <button
+            type="button"
+            onClick={() => switchView("markdown")}
+            className={`rounded-md px-3 py-1 text-xs font-medium transition ${
+              view === "markdown"
+                ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+                : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            }`}
+          >
+            Markdown
           </button>
           <button
             type="button"
@@ -180,6 +199,18 @@ export function HtmlContentEditor({
             }}
           />
         </div>
+      ) : view === "markdown" ? (
+        <textarea
+          value={markdown}
+          onChange={(e) => {
+            setMarkdown(e.target.value);
+            emitHtml(markdownToHtml(e.target.value));
+          }}
+          rows={14}
+          placeholder={"Mở đầu...\n\n## Mục 1\n\n- Ý 1\n- Ý 2\n\n**Đậm**, *nghiêng*, [liên kết](https://example.com)"}
+          spellCheck={false}
+          className="min-h-[280px] w-full resize-y bg-white px-4 py-3 font-mono text-sm text-zinc-900 outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500 dark:bg-zinc-950 dark:text-zinc-100"
+        />
       ) : (
         <textarea
           value={value}
